@@ -14,9 +14,9 @@ TOP = {'README.md','README.en.md','SKILL.md','SKILL.en.md','同学先看.md','�
 
 def source_files(root=ROOT):
     files=[root/name for name in sorted(TOP)]
-    for folder, suffix in [('scripts','.py'),('references','.md'),('docs','.md')]:
+    for folder, suffix in [('scripts','.py'),('references','.md'),('docs','.md'),('tests','.cjs')]:
         files.extend(sorted((root/folder).glob('*'+suffix)))
-    files += [root/'assets/workbench.html',root/'agents/openai.yaml']
+    files += [root/'assets/workbench.html',root/'assets/i18n.js',root/'agents/openai.yaml']
     return files
 
 

@@ -44,3 +44,7 @@ Up to five highlights: `{kind,title,url,reason,audience,pending}`. Music kinds a
 Topics may add `topic_name`, `sample_author`, and observed comments/saves/shares; omit missing interactions. `heat` is `{value,rank,label,url,captured_at}` from the actual chart, e.g. `780.3万+`. It cannot be inferred from sample likes. Keep original post metrics and checking timestamps unchanged unless actually recollected.
 
 All these extensions are optional; legacy reports can rebuild. See [tracking](tracking.en.md) for snapshots, source states, and personal marks.
+
+## Interface languages
+
+The current template also has one `__WORKBENCH_I18N__` marker. The renderer embeds `assets/i18n.js` so no network request or adjacent JavaScript file is needed. Keep the marker in custom templates. Legacy templates without it remain supported, but must be upgraded to gain language switching. Add UI text to the dictionary; never send article fields or custom labels through the translation helper.

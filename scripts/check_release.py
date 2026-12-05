@@ -24,9 +24,10 @@ def check(root=ROOT):
     for token in ['作者：'+author,'Author / 作者：'+author,'id="help-zh"','id="help-en"']:
         if token not in html:errors.append('Template missing credit/help element: '+token)
     if html.count('__WORKBENCH_DATA__')!=1:errors.append('Template data marker count')
+    if html.count('__WORKBENCH_I18N__')!=1:errors.append('Template language marker count')
     for file in source_files(root):
         if not file.is_file() or file.is_symlink():errors.append('Missing/unsafe package file: '+str(file))
-        if file.suffix in {'.py','.md','.html','.yaml'}:
+        if file.suffix in {'.py','.md','.html','.yaml','.js','.cjs'}:
             text=file.read_text(encoding='utf-8')
             if author not in text:errors.append('Missing source credit: '+str(file.relative_to(root)))
             if re.search(r'(?:/Users/[A-Za-z0-9_-]+/|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{24,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)',text):

@@ -21,6 +21,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s scripts -p "test_*.py"
+      - run: node --test tests/i18n.test.cjs
       - run: python scripts/check_release.py
       - run: python scripts/demo.py --output demo.html
       - run: python scripts/package.py --output dist/music-hotspot-workbench.zip

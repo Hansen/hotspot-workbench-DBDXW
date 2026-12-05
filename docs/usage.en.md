@@ -12,7 +12,7 @@ Open the unified entry and choose a topic with “监控方向”. The date sele
 
 Click “＋ 添加方向”, fill in a name, unique ID, scope, and sections, then export the configuration. Give that JSON to Codex and ask it to register the topic and generate the first report. You can also describe it naturally, for example: “Add Shanghai local news focused on culture and live events.” Exporting settings does not start background collection.
 
-Keep history when refining keywords for the same topic. Use a new workspace for a different topic. `language` controls report content; the help language selector changes only help text.
+Keep history when refining keywords for the same topic. Use a new workspace for a different topic. `language` controls report content. The top English / 中文 button switches business controls and help, remembering the choice in this browser. It preserves the current view, favorites, search filters, and unsaved fields; source articles and custom sections are unchanged. Clearing browser storage removes this preference. Another browser, device, or local file address may require selecting it again.
 
 ## Understand evidence and changes
 

@@ -16,6 +16,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_demo_is_explicitly_fictional_in_all_topics(self):
         page=demo.preview()
+        self.assertNotIn('__WORKBENCH_I18N__',page)
+        self.assertIn("const STORAGE_KEY='hotspot-ui-language'",page)
         data=json.loads(page.split('<script type="application/json" id="workbench-data">')[1].split('</script>')[0])
         self.assertEqual(len(data['workspaces']),2)
         for topic in data['workspaces']:
@@ -34,6 +36,7 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue(all(n.startswith('music-hotspot-workbench/') for n in archive.namelist()))
                 self.assertFalse(any('/日报归档/' in n or '/缓存/' in n or '/.git/' in n or '__pycache__' in n for n in archive.namelist()))
                 self.assertIn('music-hotspot-workbench/LICENSE',archive.namelist())
+                self.assertIn('music-hotspot-workbench/assets/i18n.js',archive.namelist())
             self.assertEqual(len(digest),64)
             with self.assertRaises(ValueError):package.build(target)
 

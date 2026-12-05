@@ -269,7 +269,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
 .overview-description { color: #e0e2d8; margin-top: 13px; max-width: 450px; font-size: 12px; }
 .overview-stamp { flex: none; width: 186px; padding: 17px 16px; color: #141813; background: var(--yellow); border: 2px solid #141813; box-shadow: 5px 5px 0 #080b09; transform: rotate(-3deg); font-size: 10px; }
 .overview-stamp strong { display: block; font-size: 23px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.overview-stamp::before { content: '发现 / 筛选 / 创作'; display: block; font-size: 14px; font-weight: 900; margin-bottom: 7px; }
+.overview-stamp::before { content: var(--stamp-label, '发现 / 筛选 / 创作'); display: block; font-size: 14px; font-weight: 900; margin-bottom: 7px; }
 .overview-stamp::after { content: 'LET’S CREATE  ↗'; display: block; font-size: 18px; font-weight: 900; margin-top: 18px; }
 .overview-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-block: 20px 6px; }
 .overview-card { text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; border: 2px solid #141813; border-radius: 6px; color: #101711; background: var(--yellow); box-shadow: 4px 4px 0 #141813; transition: transform 120ms, box-shadow 120ms; }
@@ -417,8 +417,8 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
 .focus-card summary { padding: 14px 16px; cursor: pointer; list-style: none; }
 .focus-card summary::-webkit-details-marker { display:none; }
 .focus-kicker { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; font-weight: 750; color: var(--quiet); }
-.focus-kicker::after { content: '展开 +'; white-space: nowrap; }
-.focus-card[open] .focus-kicker::after { content: '收起 −'; }
+.focus-kicker::after { content: var(--expand-label, '展开 +'); white-space: nowrap; }
+.focus-card[open] .focus-kicker::after { content: var(--collapse-label, '收起 −'); }
 .focus-card h3 { margin: 6px 0; font-size: 16px; line-height: 1.5; }
 .focus-reason { font-size: 12px; line-height: 1.65; color: var(--quiet); }
 .focus-body { padding: 0 16px 15px; font-size: 12px; }
@@ -543,6 +543,17 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
 .help-copy ol { padding-left:24px; }
 .help-copy .help-author { border-top:1px solid var(--line); margin-top:20px; padding-top:10px; font-weight:700; }
 @media(max-width:520px) { #help-open { grid-column:1 / -1; } #help-dialog { padding:16px; } }
+
+html[lang="en"] { --expand-label:'Expand +'; --collapse-label:'Collapse −'; --stamp-label:'DISCOVER / SELECT / CREATE'; }
+html[lang="en"] .monitor-settings label { grid-template-columns:110px minmax(0,1fr); }
+html[lang="en"] .appearance label { column-gap:10px; }
+html[lang="en"] .overview h2 { font-size:clamp(24px,3vw,44px); }
+#ui-language-toggle { order:3; }
+.top .shell { flex-wrap:wrap; }
+@media(max-width:520px) { #ui-language-toggle { grid-column:auto; } #help-open { grid-column:auto; } html[lang="en"] .monitor-settings label { grid-template-columns:90px minmax(0,1fr); } html[lang="en"] .overview h2 { font-size:22px; } }
+
+@media(max-width:760px) { .monitor-settings .appearance-panel { top:calc(var(--header-bottom, 250px) + 8px); max-height:calc(100dvh - var(--header-bottom, 250px) - 24px); } }
+@media(max-width:520px) { html[lang="en"] .overview-row { display:block; } html[lang="en"] .overview-stamp { margin-top:12px; width:fit-content; } html[lang="en"] .overview h2 { max-width:none; } }
 </style>
 </head>
 <body>
@@ -550,6 +561,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   <div class="shell">
     <div class="brand"><span class="brand-mark" aria-hidden="true">热</span><div><h1>热点监控工作台</h1><p class="brand-caption">PERSONAL HOTSPOT RADAR</p></div></div>
     <div class="top-tools">
+      <button class="control" id="ui-language-toggle" type="button" aria-label="Switch interface to English">English</button>
       <button class="control" id="help-open" type="button">使用说明 / Help</button>
       <div class="date-tools" role="group" aria-label="日报归档">
         <button class="control date-arrow" id="older" type="button" aria-label="上一份日报" title="上一份日报">‹</button>
@@ -591,6 +603,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     </div>
   </div>
 </header>
+<p class="shell meta" id="ui-language-notice" role="status" hidden></p>
 <section class="shell direction-bar" id="direction-bar" aria-label="监控方向" hidden>
   <label>监控方向 <select class="control" id="topic-choice" aria-label="切换监控方向"></select></label>
   <p class="meta" id="topic-status" aria-live="polite"></p>
@@ -640,12 +653,42 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   </div>
   <article class="help-copy" id="help-copy"></article>
 </dialog>
+<script>
+__WORKBENCH_I18N__
+</script>
 <script type="application/json" id="workbench-data">__WORKBENCH_DATA__</script>
 <script>
 (() => {
   'use strict';
 
   const byId = (id) => document.getElementById(id);
+  let languageStorage;
+  try { languageStorage=window.localStorage; } catch {}
+  const i18n=HotspotI18n.create(languageStorage);
+  const t=key=>i18n.translate(key);
+  // Capture only the original interface DOM. Never walk rendered report content.
+  const staticText=[],staticAttributes=[];
+  const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()) {
+    const node=walker.currentNode;
+    if(node.parentElement?.closest('script,style,#help-copy'))continue;
+    const key=node.data.trim();
+    if(Object.hasOwn(HotspotI18n.english,key))staticText.push({node,key,prefix:node.data.match(/^\s*/)[0],suffix:node.data.match(/\s*$/)[0]});
+  }
+  for(const node of document.querySelectorAll('[title],[aria-label],[placeholder]'))for(const attr of ['title','aria-label','placeholder']) {
+    const key=node.getAttribute(attr);if(Object.hasOwn(HotspotI18n.english,key))staticAttributes.push({node,attr,key});
+  }
+  function applyStaticLanguage() {
+    document.documentElement.lang=i18n.language==='en'?'en':'zh-CN';
+    for(const {node,key,prefix,suffix} of staticText)node.data=prefix+t(key)+suffix;
+    for(const {node,attr,key} of staticAttributes)node.setAttribute(attr,t(key));
+    const toggle=byId('ui-language-toggle');toggle.textContent=i18n.language==='en'?'中文':'English';
+    toggle.setAttribute('aria-label',i18n.language==='en'?'切换界面为中文':'Switch interface to English');
+  }
+  applyStaticLanguage();
+  // Follow the actual wrapped header height so settings never cover language controls.
+  new ResizeObserver(entries=>document.documentElement.style.setProperty('--header-bottom', entries[0].target.getBoundingClientRect().bottom+'px')).observe(document.querySelector('.top'));
+
   const bundle = JSON.parse(byId('workbench-data').textContent);
   const workspaces = bundle.workspaces || [bundle];
   let payload = workspaces.find(data => data.profile.id === bundle.default_topic) || workspaces[0];
@@ -673,7 +716,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   const helpText = {
     zh: {
       title:'热点监控工作台 · 使用说明',
-      intro:'在一个入口查看不同方向的日报。此帮助可离线阅读；切换语言不会翻译新闻原文或业务控件。',
+      intro:'在一个入口查看不同方向的日报。此帮助可离线阅读；界面与帮助共用语言选择，新闻原文和自定义内容保持原样。',
       sections:[
         ['第一次使用',['请在 Codex 中读取本 Skill 的 SKILL.md，说明要关注的主题、时间窗口和地区。','让 Codex 实际检索、核查并发布日报，然后打开它返回的工作台 HTML。只有配置或空草稿不代表已经采集。']],
         ['切换与新增方向',['顶部“监控方向”切换音乐、AI 新闻或其他主题；日期框仅显示当前方向的日报。单主题工作台没有此切换器。','点“＋ 添加方向”填写并导出配置，再让 Codex 把配置应用到独立主题目录并登记到统一入口。']],
@@ -684,18 +727,17 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     },
     en: {
       title:'Hotspot Workbench · User guide',
-      intro:'Read topic-specific reports from one entry. This help works offline. Its language setting does not translate source news or dashboard controls.',
+      intro:'Read topic-specific reports from one entry. This help works offline. The interface and help share a language preference. Source news and custom content remain unchanged.',
       sections:[
         ['First report',['Ask Codex to read this Skill’s SKILL.md and specify your topic, time window, region, and report language.','Ask it to research, verify, and publish, then open the generated HTML. A profile or empty draft is not a completed collection run.']],
-        ['Switch or add topics',['Use “监控方向” at the top to switch topics. The date selector lists only that topic’s reports. A standalone topic has no topic selector.','Click “＋ 添加方向”, fill in and export settings, then ask Codex to apply them in an independent workspace and register it in the unified entry.']],
-        ['Search and favorites',['Search includes collapsed items. “All history” covers the current topic only. Switching topics clears search and filters.','Favorites and workflow states are isolated by topic. Export a backup from “标记备份与恢复”; select the matching topic before importing on another device.']],
+        ['Switch or add topics',['Use “Topic” at the top to switch topics. The date selector lists only that topic’s reports. A standalone topic has no topic selector.','Click “+ Add topic”, fill in and export settings, then ask Codex to apply them in an independent workspace and register it in the unified entry.']],
+        ['Search and favorites',['Search includes collapsed items. “All history” covers the current topic only. Switching topics clears search and filters.','Favorites and workflow states are isolated by topic. Export a backup from “Back up and restore marks”; select the matching topic before importing on another device.']],
         ['Read the evidence',['Check original links, publication and checking times, and verification notes. Reading an original does not independently prove every claim.','A first snapshot has no growth rate. Failed sources may retain old values with old timestamps. AIHOT scores are editorial, not global popularity.']],
         ['Update, share, troubleshoot',['The HTML does not collect in the background. Ask Codex to update a topic, then reload the file. Scheduling is configured separately.','Unified HTML embeds all registered reports. Review content before sharing. Favorites are stored separately in browser backups.','For a blank page, open the generated file rather than the asset template. If marks are missing, export from the old page and import in the matching topic.']]
       ]
     }
   };
-  let helpLanguage='zh';
-  try {if(localStorage.getItem('hotspot-help-language')==='en')helpLanguage='en';}catch{}
+  let helpLanguage=i18n.language;
   function showHelpLanguage(language) {
     helpLanguage=language==='en'?'en':'zh';
     const text=helpText[helpLanguage],body=byId('help-copy');body.replaceChildren();body.lang=helpLanguage==='en'?'en':'zh-CN';
@@ -703,11 +745,11 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     for(const [title,steps] of text.sections) {body.append(el('h3','',title));const list=el('ol');for(const step of steps)list.append(el('li','',step));body.append(list);}
     body.append(el('p','help-author',helpLanguage==='en'?'Author / 作者：张怀森｜大冰的小屋':'作者：张怀森｜大冰的小屋'));
     byId('help-zh').setAttribute('aria-pressed',String(helpLanguage==='zh'));byId('help-en').setAttribute('aria-pressed',String(helpLanguage==='en'));
-    try{localStorage.setItem('hotspot-help-language',helpLanguage);}catch{}
+
   }
   byId('help-open').addEventListener('click',()=>{showHelpLanguage(helpLanguage);byId('help-dialog').showModal();});
-  byId('help-zh').addEventListener('click',()=>showHelpLanguage('zh'));
-  byId('help-en').addEventListener('click',()=>showHelpLanguage('en'));
+  byId('help-zh').addEventListener('click',()=>setInterfaceLanguage('zh'));
+  byId('help-en').addEventListener('click',()=>setInterfaceLanguage('en'));
 
   function link(url, name, className) {
     try {
@@ -735,16 +777,16 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     }).formatToParts(date);
     const p = Object.fromEntries(parts.map(({type, value}) => [type, value]));
-    return prefix + `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} 北京时间`;
+    return prefix + `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}` + t(' 北京时间');
   }
 
   function displayCount(value) {
-    return typeof value === 'number' ? value.toLocaleString('zh-CN') : String(value ?? '');
+    return typeof value === 'number' ? value.toLocaleString(i18n.language==='en'?'en-US':'zh-CN') : String(value ?? '');
   }
 
   function header(title, report, count) {
     const heading = el('header', 'section-head');
-    heading.append(el('h2', '', title), el('p', 'meta', count + (report.updated_at ? ' · ' + showDateTime(report.updated_at, '更新 ') : '')));
+    heading.append(el('h2', '', title), el('p', 'meta', count + (report.updated_at ? ' · ' + showDateTime(report.updated_at, t('更新 ')) : '')));
     return heading;
   }
 
@@ -752,7 +794,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     if (text) target.append(el('p', 'note', text));
   }
 
-  function foldedNote(target, text, title = '口径与核验说明') {
+  function foldedNote(target, text, title = t('口径与核验说明')) {
     if (!text) return;
     const details = el('details', 'fold-note');
     details.append(el('summary', '', title), el('p', 'note', text));
@@ -772,18 +814,18 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     section.hidden = !items.length || (activePane && activePane !== ids[0]);
     if (!items.length) return;
     const heading = el('header', 'focus-heading');
-    heading.append(el('h2', '', '今天先看什么'), el('p', 'meta', '编辑建议 · 依据本期证据 · 展开看适用人群与待核事项'));
+    heading.append(el('h2', '', t('今天先看什么')), el('p', 'meta', t('编辑建议 · 依据本期证据 · 展开看适用人群与待核事项')));
     const grid = el('div', 'focus-grid');
-    const labels = {music: '先听一首', topics: '关注话题', video: '看复拍形式'};
+    const labels = {music: t('先听一首'), topics: t('关注话题'), video: t('看复拍形式')};
     items.forEach((item, index) => {
       const card = el('details', 'card focus-card');
       const summary = el('summary');
-      summary.append(el('span', 'focus-kicker', String(index + 1).padStart(2, '0') + ' / ' + (labels[item.kind] || report.sections?.find(s => s.id === item.kind)?.title || '今日重点')), el('h3', '', item.title), el('p', 'focus-reason', item.reason));
+      summary.append(el('span', 'focus-kicker', String(index + 1).padStart(2, '0') + ' / ' + (labels[item.kind] || report.sections?.find(s => s.id === item.kind)?.title || t('今日重点'))), el('h3', '', item.title), el('p', 'focus-reason', item.reason));
       const body = el('div', 'focus-body');
-      for (const [key, label] of [['audience', '适合谁'], ['pending', '还待核']]) {
+      for (const [key, label] of [['audience', t('适合谁')], ['pending', t('还待核')]]) {
         const line = el('p'); line.append(el('strong', '', label), item[key]); body.append(line);
       }
-      const button = el('button', 'control focus-link', '查看对应条目 ↗');
+      const button = el('button', 'control focus-link', t('查看对应条目 ↗'));
       button.type = 'button';
       button.addEventListener('click', () => {
         const destination = report.schema_version === 2 ? 'feed-' + item.kind : item.kind;
@@ -806,7 +848,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     top.append(identity);
     const played = item.playback === 'verified' || item.playback === 'earlier';
     if (item.url) {
-      top.append(link(item.url, item.action || (played ? '试听' : '曲目页'), 'song-action' + (played ? ' heard' : '')));
+      top.append(link(item.url, (['试听','曲目页','原声页'].includes(item.action) ? t(item.action) : item.action) || (played ? t('试听') : t('曲目页')), 'song-action' + (played ? ' heard' : '')));
     }
     row.append(top);
     if (item.ranks?.length) {
@@ -819,9 +861,9 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     }
     if (item.summary) {
       const details = el('details', 'song-evidence');
-      details.append(el('summary', '', '版本与核验说明'), el('p', 'song-detail', item.summary)); row.append(details);
+      details.append(el('summary', '', t('版本与核验说明')), el('p', 'song-detail', item.summary)); row.append(details);
     }
-    const tested = {verified: '本轮实播', earlier: '此前实播', unchecked: '未实播'};
+    const tested = {verified: t('本轮实播'), earlier: t('此前实播'), unchecked: t('未实播')};
     row.append(el('p', 'playback' + (played ? ' heard' : ''), tested[item.playback] || tested.unchecked));
     return row;
   }
@@ -830,7 +872,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     const surface = el('section', 'card');
     surface.id = 'category-' + key;
     const heading = el('header', 'group-head');
-    heading.append(el('h3', '', title), el('span', 'meta', items.length + ' 首'));
+    heading.append(el('h3', '', title), el('span', 'meta', items.length + t(' 首')));
     surface.append(heading);
     if (items.length) {
       const list = el('ul', 'ranked');
@@ -839,31 +881,31 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       rows.forEach((row, index) => { row.hidden = index >= 3; });
       list.append(...rows); surface.append(list);
       if (rows.length > 3) {
-        const toggle = el('button', 'control group-toggle', '展开其余 ' + (rows.length - 3) + ' 首');
+        const toggle = el('button', 'control group-toggle', t('展开其余 ') + (rows.length - 3) + t(' 首'));
         toggle.type = 'button'; toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-controls', list.id);
         toggle.addEventListener('click', () => {
           const expanded = toggle.getAttribute('aria-expanded') !== 'true';
           rows.forEach((row, index) => { row.hidden = !expanded && index >= 3; });
           toggle.setAttribute('aria-expanded', String(expanded));
-          toggle.textContent = expanded ? '收起 · 仅看前 3 首' : '展开其余 ' + (rows.length - 3) + ' 首';
+          toggle.textContent = expanded ? t('收起 · 仅看前 3 首') : t('展开其余 ') + (rows.length - 3) + t(' 首');
         });
         surface.append(toggle);
       }
     } else {
-      surface.append(el('p', 'empty', '本期暂无符合条件的曲目。'));
+      surface.append(el('p', 'empty', t('本期暂无符合条件的曲目。')));
     }
     return surface;
   }
 
   function chartDrawer(charts) {
     const details = el('details', 'chart-box card');
-    const summary = el('summary', '', '展开全部榜单');
+    const summary = el('summary', '', t('展开全部榜单'));
     const total = charts.reduce((count, chart) => count + chart.tracks.length, 0);
-    summary.append(el('span', 'meta', total + ' 条排名'));
+    summary.append(el('span', 'meta', total + t(' 条排名')));
     const content = el('div', 'chart-content');
     const toolbar = el('div', 'range-controls');
     const select = el('select', 'control');
-    select.setAttribute('aria-label', '选择榜单');
+    select.setAttribute('aria-label', t('选择榜单'));
     charts.forEach((chart, index) => {
       const option = el('option', '', chart.name);
       option.value = String(index);
@@ -871,8 +913,8 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     });
     const search = el('input', 'control');
     search.type = 'search';
-    search.placeholder = '搜歌名或歌手';
-    search.setAttribute('aria-label', '搜索当前榜单');
+    search.placeholder = t('搜歌名或歌手');
+    search.setAttribute('aria-label', t('搜索当前榜单'));
     const caption = el('p', 'meta chart-caption');
     const list = el('ol', 'chart-tracks');
     const result = el('p', 'meta');
@@ -885,10 +927,10 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       const chart = charts[Number(select.value)];
       const key = search.value.trim().toLocaleLowerCase();
       caption.replaceChildren();
-      const release = showDateTime(chart.released_at, '榜期 ');
-      const collected = showDateTime(chart.captured_at, '采集 ');
+      const release = showDateTime(chart.released_at, t('榜期 '));
+      const collected = showDateTime(chart.captured_at, t('采集 '));
       caption.append([release, collected].filter(Boolean).join(' · '));
-      if (chart.url) caption.append(' ', link(chart.url, '榜单来源', 'ext'));
+      if (chart.url) caption.append(' ', link(chart.url, t('榜单来源'), 'ext'));
       const matching = chart.tracks.filter((row) => !key || [row.title, ...row.artists].join(' ').toLocaleLowerCase().includes(key));
       list.replaceChildren(...matching.map((row) => {
         const rank = el('li');
@@ -898,7 +940,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
         return rank;
       }));
       list.setAttribute('aria-label', chart.name);
-      result.textContent = key ? '找到 ' + matching.length + ' 条，共 ' + chart.tracks.length + ' 条' : '共 ' + chart.tracks.length + ' 条';
+      result.textContent = key ? t('找到 ') + matching.length + t(' 条，共 ') + chart.tracks.length + t(' 条') : t('共 ') + chart.tracks.length + t(' 条');
     }
     select.addEventListener('change', draw);
     search.addEventListener('input', draw);
@@ -908,11 +950,11 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
 
   function drawMusic(report) {
     const {music} = report;
-    const groups = Object.entries(categories);
+    const groups = Object.entries(categories).map(([key,label])=>[key,t(label)]);
     const total = groups.reduce((sum, [key]) => sum + (music.groups[key] || []).length, 0);
-    const title = header('热门音乐', report, total + ' 首精选 · ' + music.charts.length + ' 张榜');
+    const title = header(t('热门音乐'), report, total + t(' 首精选 · ') + music.charts.length + t(' 张榜'));
     const mobile = el('nav', 'mobile-groups');
-    mobile.setAttribute('aria-label', '音乐精选分类');
+    mobile.setAttribute('aria-label', t('音乐精选分类'));
     const grid = el('div', 'music-grid');
     for (const [key, label] of groups) {
       const jump = el('a', '', label);
@@ -927,16 +969,16 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     const panel = byId('music');
     panel.replaceChildren(title, mobile, grid);
     if (music.charts.length) panel.append(chartDrawer(music.charts));
-    foldedNote(panel, music.note, '音乐榜期与试听说明');
+    foldedNote(panel, music.note, t('音乐榜期与试听说明'));
     return total;
   }
 
   function drawTopics(report) {
     const {topics} = report;
     const panel = byId('topics');
-    panel.replaceChildren(header('热点话题和热梗', report, topics.items.length + ' 条'));
+    panel.replaceChildren(header(t('热点话题和热梗'), report, topics.items.length + t(' 条')));
     if (!topics.items.length) {
-      panel.append(el('p', 'card empty', topics.note || '本期暂无已核话题。'));
+      panel.append(el('p', 'card empty', topics.note || t('本期暂无已核话题。')));
       return 0;
     }
     const list = el('ul', 'topic-list card');
@@ -946,26 +988,26 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       const intro = el('div');
       intro.append(title, el('p', 'meta reason', item.reason));
       const sample = el('div', 'sample-box');
-      sample.append(el('span', 'sample-label', '普通参与样本 · 非爆款判断'), link(item.url, (item.sample_author || '查看') + '原帖 ↗', 'sample-link'));
+      sample.append(el('span', 'sample-label', t('普通参与样本 · 非爆款判断')), link(item.url, (item.sample_author || t('查看')) + t('原帖 ↗'), 'sample-link'));
       const count = el('p', 'sample-count');
-      count.append('样本点赞 ', el('strong', '', displayCount(item.likes)));
-      for (const [key,label] of [['comments','评'],['saves','藏'],['shares','转']]) {
+      count.append(t('样本点赞 '), el('strong', '', displayCount(item.likes)));
+      for (const [key,label] of [['comments',t('评')],['saves',t('藏')],['shares',t('转')]]) {
         if (item[key] !== undefined && item[key] !== null) count.append(' · ' + label + ' ' + displayCount(item[key]));
       }
       sample.append(count);
-      foldedNote(sample, [item.extra, showDateTime(item.published_at, '原帖发布 '), showDateTime(item.checked_at, '互动核对 ')].filter(Boolean).join(' · '), '原帖时间与补充证据');
+      foldedNote(sample, [item.extra, showDateTime(item.published_at, t('原帖发布 ')), showDateTime(item.checked_at, t('互动核对 '))].filter(Boolean).join(' · '), t('原帖时间与补充证据'));
       intro.append(sample);
       const stats = el('div', 'topic-aside');
-      stats.append(el('p', 'heat-label', '平台话题热度 · 非原帖点赞'));
+      stats.append(el('p', 'heat-label', t('平台话题热度 · 非原帖点赞')));
       if (item.heat) {
         stats.append(el('p', 'heat-value', displayCount(item.heat.value)), link(item.heat.url, item.heat.label + ' #' + item.heat.rank, 'heat-rank'));
-        stats.append(el('p', 'heat-timing', showDateTime(item.heat.captured_at, '榜单更新 ')));
+        stats.append(el('p', 'heat-timing', showDateTime(item.heat.captured_at, t('榜单更新 '))));
       } else {
-        stats.append(el('p', 'meta', '尚未录入可核验的话题热度'));
+        stats.append(el('p', 'meta', t('尚未录入可核验的话题热度')));
       }
       const row = identify(el('li'), item); row.append(intro, stats); list.append(row);
     }
-    panel.append(list); foldedNote(panel, topics.note, '话题与样本口径说明');
+    panel.append(list); foldedNote(panel, topics.note, t('话题与样本口径说明'));
     return topics.items.length;
   }
 
@@ -977,9 +1019,9 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     const {videos} = report;
     const entries = videos.items.filter(hasFourMetrics);
     const panel = byId('video');
-    panel.replaceChildren(header('可复拍视频', report, entries.length + ' 条 · 赞评藏转齐全'));
+    panel.replaceChildren(header(t('可复拍视频'), report, entries.length + t(' 条 · 赞评藏转齐全')));
     if (!entries.length) {
-      panel.append(el('p', 'card empty', videos.note || '本期暂无四项互动齐全且符合条件的作品。'));
+      panel.append(el('p', 'card empty', videos.note || t('本期暂无四项互动齐全且符合条件的作品。')));
       return 0;
     }
     const list = el('ul', 'video-list card');
@@ -988,13 +1030,13 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       const intro = el('div');
       const title = el('h3', 'video-name');
       title.append(link(item.url, item.title, 'ext'));
-      const meta = [item.author, showDateTime(item.published_at, '发布 '), showDateTime(item.checked_at, '核对 ')].filter(Boolean).join(' · ');
-      const status = el('p', 'meta video-status', item.status === 'new' ? '新入选' : '原帖复核');
+      const meta = [item.author, showDateTime(item.published_at, t('发布 ')), showDateTime(item.checked_at, t('核对 '))].filter(Boolean).join(' · ');
+      const status = el('p', 'meta video-status', item.status === 'new' ? t('新入选') : t('原帖复核'));
       status.dataset.kind = item.status;
       intro.append(status, title, el('p', 'meta reason', meta));
       const numbers = el('div');
       const stats = el('dl', 'stats');
-      for (const [key, label] of [['likes', '点赞'], ['comments', '评论'], ['saves', '收藏'], ['shares', '分享']]) {
+      for (const [key, label] of [['likes', t('点赞')], ['comments', t('评论')], ['saves', t('收藏')], ['shares', t('分享')]]) {
         const stat = el('div');
         stat.append(el('dt', '', label), el('dd', '', displayCount(item[key])));
         stats.append(stat);
@@ -1004,12 +1046,12 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       list.append(row);
     }
     panel.append(list);
-    foldedNote(panel, videos.note, '视频入选与核验说明');
+    foldedNote(panel, videos.note, t('视频入选与核验说明'));
     return entries.length;
   }
 
   function setupPanels(report) {
-    const specs = report.schema_version === 2 ? report.sections.map(s => ({id: 'feed-' + s.id, title: s.title})) : [{id:'music',title:'音乐'},{id:'topics',title:'话题'},{id:'video',title:'视频'}];
+    const specs = report.schema_version === 2 ? report.sections.map(s => ({id: 'feed-' + s.id, title: s.title})) : [{id:'music',title:t('音乐')},{id:'topics',title:t('话题')},{id:'video',title:t('视频')}];
     document.querySelectorAll('main > .pane').forEach(node => node.remove());
     const nav = document.querySelector('.tabs'); nav.replaceChildren();
     ids = specs.map(s => s.id); tabs = [];
@@ -1030,28 +1072,28 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
 
   function drawGeneral(section, report) {
     const panel = byId('feed-' + section.id);
-    panel.append(header(section.title, report, section.items.length + ' 条'));
-    if (!section.items.length) panel.append(el('p', 'card empty', section.note || '本期没有符合条件的已核内容。'));
+    panel.append(header(section.title, report, section.items.length + t(' 条')));
+    if (!section.items.length) panel.append(el('p', 'card empty', section.note || t('本期没有符合条件的已核内容。')));
     const list = el('ul', 'generic-list');
     const container = el('div','card'); container.append(list);
-    const statuses = {primary:'原始来源已查',corroborated:'多来源核对',single_source:'仅单一来源',unverified:'待核实线索'};
+    const statuses = {primary:t('原始来源已查'),corroborated:t('多来源核对'),single_source:t('仅单一来源'),unverified:t('待核实线索')};
     section.items.forEach((item,index) => {
       const row = identify(el('li'), item); row.hidden = index >= 3;
       const badge = el('span', 'verification', statuses[item.verification]); badge.dataset.status = item.verification;
       const title = el('h3'); title.append(link(item.url,item.title));
-      row.append(badge, title, el('p','meta',item.source + ' · ' + (item.published_at ? showDateTime(item.published_at,'发布 ') : item.published_note)), el('p','summary',item.summary),el('p','reason','关注理由：'+item.reason));
-      if (item.event_at) row.append(el('p','meta',showDateTime(item.event_at,'事件发生 ')));
-      const evidence = el('details','evidence'); evidence.append(el('summary','','查看核实说明与指标'));
-      evidence.append(el('p','',item.verification_note),el('p','meta',showDateTime(item.checked_at,'核对 ')));
+      row.append(badge, title, el('p','meta',item.source + ' · ' + (item.published_at ? showDateTime(item.published_at,t('发布 ')) : item.published_note)), el('p','summary',item.summary),el('p','reason',t('关注理由：')+item.reason));
+      if (item.event_at) row.append(el('p','meta',showDateTime(item.event_at,t('事件发生 '))));
+      const evidence = el('details','evidence'); evidence.append(el('summary','',t('查看核实说明与指标')));
+      evidence.append(el('p','',item.verification_note),el('p','meta',showDateTime(item.checked_at,t('核对 '))));
       for (const source of item.evidence || []) { const p = el('p'); p.append(link(source.url,source.label), ' · '+showDateTime(source.checked_at)); evidence.append(p); }
       for (const metric of item.metrics || []) { const p = el('p'); p.append(el('strong','',metric.label+'：'+metric.value+' '),link(metric.url,metric.source), ' · '+showDateTime(metric.captured_at)); evidence.append(p); }
-      if (!(item.metrics || []).length) evidence.append(el('p','meta','未取得可比热度指标，不作热度排名。'));
+      if (!(item.metrics || []).length) evidence.append(el('p','meta',t('未取得可比热度指标，不作热度排名。')));
       row.append(evidence); list.append(row);
     });
     if (section.items.length) panel.append(container);
     if (section.items.length > 3) {
-      const button = el('button','control group-toggle','展开全部 '+section.items.length+' 条'); button.type='button';button.setAttribute('aria-expanded','false');
-      button.addEventListener('click',()=>{ const expanded=button.getAttribute('aria-expanded')!=='true'; button.setAttribute('aria-expanded',String(expanded)); [...list.children].forEach((row,i)=>{row.hidden=!expanded&&i>=3;});button.textContent=expanded?'收起，只看前3条':'展开全部 '+section.items.length+' 条'; });
+      const button = el('button','control group-toggle',t('展开全部 ')+section.items.length+t(' 条')); button.type='button';button.setAttribute('aria-expanded','false');
+      button.addEventListener('click',()=>{ const expanded=button.getAttribute('aria-expanded')!=='true'; button.setAttribute('aria-expanded',String(expanded)); [...list.children].forEach((row,i)=>{row.hidden=!expanded&&i>=3;});button.textContent=expanded?t('收起，只看前3条'):t('展开全部 ')+section.items.length+t(' 条'); });
       container.append(button);
     }
     if (section.items.length) foldedNote(panel,section.note);
@@ -1067,13 +1109,13 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   let historyKey = null;
   let selectedSnapshot = null;
   function validUserState(value) {
-    if (!value || value.version !== 1 || value.workspace_id !== payload.workspace_id || !value.items || typeof value.items !== 'object' || Array.isArray(value.items)) throw Error('这不是当前工作台的标记备份。请在对应方案中导入。');
+    if (!value || value.version !== 1 || value.workspace_id !== payload.workspace_id || !value.items || typeof value.items !== 'object' || Array.isArray(value.items)) throw Error(t('这不是当前工作台的标记备份。请在对应方案中导入。'));
     const clean={version:1,workspace_id:payload.workspace_id,items:{}};
     for(const [key,item] of Object.entries(value.items)) {
-      if(!/^[a-f0-9]{64}$/.test(key)||!item||typeof item.favorite!=='boolean'||!Object.hasOwn(workflowLabels,item.status)||!Number.isFinite(Date.parse(item.updated_at))) throw Error('标记备份格式不正确。');
+      if(!/^[a-f0-9]{64}$/.test(key)||!item||typeof item.favorite!=='boolean'||!Object.hasOwn(workflowLabels,item.status)||!Number.isFinite(Date.parse(item.updated_at))) throw Error(t('标记备份格式不正确。'));
       const entry=item.entry;
-      if(!entry||entry.key!==key||typeof entry.title!=='string'||typeof entry.url!=='string') throw Error('备份中的条目信息缺失。');
-      const url=new URL(entry.url);if(!['http:','https:'].includes(url.protocol)||url.username||url.password) throw Error('备份中的条目链接无效。');
+      if(!entry||entry.key!==key||typeof entry.title!=='string'||typeof entry.url!=='string') throw Error(t('备份中的条目信息缺失。'));
+      const url=new URL(entry.url);if(!['http:','https:'].includes(url.protocol)||url.username||url.password) throw Error(t('备份中的条目链接无效。'));
       clean.items[key]={favorite:item.favorite,status:item.status,updated_at:item.updated_at,entry:{key,title:entry.title,url:entry.url,kind:String(entry.kind||''),label:String(entry.label||''),date:String(entry.date||''),summary:String(entry.summary||'')}};
     }
     return clean;
@@ -1087,7 +1129,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   }
   loadUserState();
   function stateNotice(message) {
-    byId('workspace-feedback').textContent=message || (storageAvailable?'收藏与处理标记保存在当前浏览器，可导出备份后跨设备恢复。':'浏览器未能保存标记；当前更改仅在本页有效，请导出备份。');
+    byId('workspace-feedback').textContent=message || (storageAvailable?t('收藏与处理标记保存在当前浏览器，可导出备份后跨设备恢复。'):t('浏览器未能保存标记；当前更改仅在本页有效，请导出备份。'));
   }
   function persistState() {
     memoryStates.set(stateKey,userState);
@@ -1102,22 +1144,22 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   }
   function itemActions(entry) {
     const controls=el('div','item-actions');controls.dataset.markKey=entry.key;
-    const favorite=el('button','control favorite-toggle');favorite.type='button';favorite.dataset.action='favorite';favorite.setAttribute('aria-label','收藏：'+entry.title);
+    const favorite=el('button','control favorite-toggle');favorite.type='button';favorite.dataset.action='favorite';favorite.setAttribute('aria-label',t('收藏：')+entry.title);
     favorite.addEventListener('click',()=>markItem(entry,{favorite:!userState.items[entry.key]?.favorite}));
-    const status=el('select','control workflow-select');status.setAttribute('aria-label','处理状态：'+entry.title);
-    for(const [value,label] of Object.entries(workflowLabels)){const option=el('option','',label);option.value=value;status.append(option);}
+    const status=el('select','control workflow-select');status.setAttribute('aria-label',t('处理状态：')+entry.title);
+    for(const [value,label] of Object.entries(workflowLabels)){const option=el('option','',t(label));option.value=value;status.append(option);}
     status.addEventListener('change',()=>markItem(entry,{status:status.value}));
-    const history=el('button','control','历史');history.type='button';history.addEventListener('click',()=>{historyKey=entry.key;drawHistory();byId('history-panel').open=true;byId('history-panel').scrollIntoView({block:'start'});});
+    const history=el('button','control',t('历史'));history.type='button';history.addEventListener('click',()=>{historyKey=entry.key;drawHistory();byId('history-panel').open=true;byId('history-panel').scrollIntoView({block:'start'});});
     controls.append(favorite,status,history);return controls;
   }
   function refreshActionStates() {
     for(const controls of document.querySelectorAll('[data-mark-key]')) {
       const value=userState.items[controls.dataset.markKey]||{favorite:false,status:'unprocessed'};
-      const favorite=controls.querySelector('[data-action="favorite"]');favorite.textContent=value.favorite?'★ 已收藏':'☆ 收藏';favorite.setAttribute('aria-pressed',String(value.favorite));
+      const favorite=controls.querySelector('[data-action="favorite"]');favorite.textContent=value.favorite?t('★ 已收藏'):t('☆ 收藏');favorite.setAttribute('aria-pressed',String(value.favorite));
       controls.querySelector('select').value=value.status;
     }
     const total=Object.values(userState.items).filter(x=>x.favorite).length;
-    byId('show-favorites').textContent='我的收藏 '+total;
+    byId('show-favorites').textContent=t('我的收藏 ')+total;
   }
   function decorateRows(report) {
     const entries=report._entries||[];
@@ -1151,12 +1193,12 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     byId('daily-focus').hidden=active||activePane!==ids[0]||!reports[activeDay]?.highlights?.length;
     if(!active)return;
     const matches=searchEntries();panel.replaceChildren();
-    panel.append(el('h2','',matches.length+' 条匹配结果'),el('p','meta','搜索所选范围内的全部精选，包含默认折叠条目；同一条目显示最近记录。'));
-    if(!matches.length)panel.append(el('p','card empty','没有匹配结果。可以更换关键词、状态或日期范围。'));
+    panel.append(el('h2','',matches.length+t(' 条匹配结果')),el('p','meta',t('搜索所选范围内的全部精选，包含默认折叠条目；同一条目显示最近记录。')));
+    if(!matches.length)panel.append(el('p','card empty',t('没有匹配结果。可以更换关键词、状态或日期范围。')));
     const list=el('ul','search-list');
     for(const entry of matches) {
       const row=el('li','card');const title=el('h3');title.append(link(entry.url,entry.title));
-      row.append(title,el('p','meta',entry.label+' · 最近记录 '+entry.date),el('p','',entry.summary||''),itemActions(entry));list.append(row);
+      row.append(title,el('p','meta',(reports.some(report=>report.schema_version!==2 && report._entries.some(item=>item.key===entry.key))?t(entry.label):entry.label)+t(' · 最近记录 ')+entry.date),el('p','',entry.summary||''),itemActions(entry));list.append(row);
     }
     panel.append(list);refreshActionStates();
   }
@@ -1172,63 +1214,63 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     const future=times.some(t=>Date.parse(t)>Date.now()+300000);
     const issue=records.filter(s=>['failed','partial','not_checked'].includes(s.status)).length;
     const unverified=(report._entries||[]).filter(e=>['unchecked','earlier','unverified','single_source'].includes(e.verification)).length;
-    const heading=el('div','status-heading');heading.append(el('strong','','数据状态'),el('span','meta','按 '+threshold+' 小时检查新鲜度 · 汇总时间不代表全部来源刷新'));
-    if(times.length)heading.append(el('span','meta',showDateTime(times[times.length-1],'最近数据 ')));
+    const heading=el('div','status-heading');heading.append(el('strong','',t('数据状态')),el('span','meta',t('按 ')+threshold+t(' 小时检查新鲜度 · 汇总时间不代表全部来源刷新')));
+    if(times.length)heading.append(el('span','meta',showDateTime(times[times.length-1],t('最近数据 '))));
     const strip=el('div','status-chips');
-    strip.append(el('span','status-chip',times.length?(future?'数据时间异常，需核对时钟或来源':stale?'部分数据超过新鲜度阈值':'已记录的数据在新鲜度范围内'):'缺少实际取数时间'));
-    strip.append(el('span','status-chip',records.length?issue+' 个来源需处理':'采集结果未结构化记录'));
-    strip.append(el('span','status-chip',unverified+(report.schema_version === 2 ? ' 条仍需核实' : ' 条仍需试听或核实')));
-    const details=el('details');details.append(el('summary','','查看来源状态与原始时间'));
-    if(times.length) details.append(el('p','meta',showDateTime(times[0],'最早数据 ')+' · '+showDateTime(times[times.length-1],'最新数据 ')));
-    if(report.collection) details.append(el('p','meta',showDateTime(report.collection.attempted_at,'本轮采集尝试 ')));
-    if(!records.length) details.append(el('p','note','这份旧日报没有逐来源采集结果，不能据此认定全部来源成功。下面按已有证据列出快照时间。'));
+    strip.append(el('span','status-chip',times.length?(future?t('数据时间异常，需核对时钟或来源'):stale?t('部分数据超过新鲜度阈值'):t('已记录的数据在新鲜度范围内')):t('缺少实际取数时间')));
+    strip.append(el('span','status-chip',records.length?issue+t(' 个来源需处理'):t('采集结果未结构化记录')));
+    strip.append(el('span','status-chip',unverified+(report.schema_version === 2 ? t(' 条仍需核实') : t(' 条仍需试听或核实'))));
+    const details=el('details');details.append(el('summary','',t('查看来源状态与原始时间')));
+    if(times.length) details.append(el('p','meta',showDateTime(times[0],t('最早数据 '))+' · '+showDateTime(times[times.length-1],t('最新数据 '))));
+    if(report.collection) details.append(el('p','meta',showDateTime(report.collection.attempted_at,t('本轮采集尝试 '))));
+    if(!records.length) details.append(el('p','note',t('这份旧日报没有逐来源采集结果，不能据此认定全部来源成功。下面按已有证据列出快照时间。')));
     const list=el('ul','collection-list');
-    for(const source of records){const row=el('li');row.append(link(source.url,source.label),el('strong','', ' · '+collectionLabels[source.status]),el('p','meta',[showDateTime(source.checked_at,'尝试 '),showDateTime(source.data_at,'数据 ')].filter(Boolean).join(' · ')),el('p','',source.note));list.append(row);}
-    if(!records.length)for(const chart of report.music?.charts||[]){const row=el('li');row.append(link(chart.url,chart.name),' · 已有快照，本轮结果未记录',el('p','meta',showDateTime(chart.captured_at)));list.append(row);}
+    for(const source of records){const row=el('li');row.append(link(source.url,source.label),el('strong','', ' · '+t(collectionLabels[source.status])),el('p','meta',[showDateTime(source.checked_at,t('尝试 ')),showDateTime(source.data_at,t('数据 '))].filter(Boolean).join(' · ')),el('p','',source.note));list.append(row);}
+    if(!records.length)for(const chart of report.music?.charts||[]){const row=el('li');row.append(link(chart.url,chart.name),t(' · 已有快照，本轮结果未记录'),el('p','meta',showDateTime(chart.captured_at)));list.append(row);}
     details.append(list);target.append(heading,strip,details);
   }
   function metricChange(change) {
-    const delta=Number(change.delta), prefix=change.approximate?'约':'';
-    const movement=change.rank?(delta>0?'上升 '+delta+' 位':delta<0?'下降 '+Math.abs(delta)+' 位':'榜位持平'):(prefix+(delta>0?'+':'')+delta.toLocaleString('zh-CN'));
+    const delta=Number(change.delta), prefix=change.approximate?t('约'):'';
+    const movement=change.rank?(delta>0?t('上升 ')+delta+t(' 位'):delta<0?t('下降 ')+Math.abs(delta)+t(' 位'):t('榜位持平')):(prefix+(delta>0?'+':'')+delta.toLocaleString(i18n.language==='en'?'en-US':'zh-CN'));
     return change.label+'：'+displayCount(change.before)+' → '+displayCount(change.after)+'（'+movement+'）';
   }
   function drawHistory() {
     const panel=byId('history-panel'),body=byId('history-body'),history=payload.history||[];
     panel.hidden=!reports.length;body.replaceChildren();
-    byId('history-summary').textContent='连续监控与历史变化 · '+history.length+' 次快照';
-    body.append(el('p','meta','每次发布保留快照；相同内容不重复入库。只比较同一来源、同一指标且时间前进的数据。'));
-    if(!history.length){body.append(el('p','empty','尚无历史快照，下次发布后开始积累。'));return;}
+    byId('history-summary').textContent=t('连续监控与历史变化 · ')+history.length+t(' 次快照');
+    body.append(el('p','meta',t('每次发布保留快照；相同内容不重复入库。只比较同一来源、同一指标且时间前进的数据。')));
+    if(!history.length){body.append(el('p','empty',t('尚无历史快照，下次发布后开始积累。')));return;}
     if(historyKey) {
       const matches=history.map(s=>({snapshot:s,entry:s.entries.find(e=>e.key===historyKey)})).filter(x=>x.entry);
-      const back=el('button','control','返回全部变化');back.type='button';back.addEventListener('click',()=>{historyKey=null;drawHistory();});body.append(back);
-      body.append(el('h3','',matches.length?matches[matches.length-1].entry.title:'此条目尚无历史快照'));
+      const back=el('button','control',t('返回全部变化'));back.type='button';back.addEventListener('click',()=>{historyKey=null;drawHistory();});body.append(back);
+      body.append(el('h3','',matches.length?matches[matches.length-1].entry.title:t('此条目尚无历史快照')));
       const list=el('ol','history-list');
       for(const {snapshot,entry} of matches.slice().reverse()) {
-        const row=el('li');row.append(el('strong','',showDateTime(snapshot.updated_at,'日报汇总 ')),el('p','meta',showDateTime(snapshot.recorded_at,'入库 ')));
-        if(!entry.metrics.length)row.append(el('p','','未记录可比较指标。'));
-        for(const metric of entry.metrics){const p=el('p');p.append(link(metric.source_url,metric.label),'：'+displayCount(metric.value)+' · '+(metric.captured_at?showDateTime(metric.captured_at):'取数时间未知'));row.append(p);}
+        const row=el('li');row.append(el('strong','',showDateTime(snapshot.updated_at,t('日报汇总 '))),el('p','meta',showDateTime(snapshot.recorded_at,t('入库 '))));
+        if(!entry.metrics.length)row.append(el('p','',t('未记录可比较指标。')));
+        for(const metric of entry.metrics){const p=el('p');p.append(link(metric.source_url,metric.label),'：'+displayCount(metric.value)+' · '+(metric.captured_at?showDateTime(metric.captured_at):t('取数时间未知')));row.append(p);}
         list.append(row);
       }
-      if(matches.length<2)body.append(el('p','note','目前仅一次记录，还不能判断增长或趋势。'));
+      if(matches.length<2)body.append(el('p','note',t('目前仅一次记录，还不能判断增长或趋势。')));
       body.append(list);return;
     }
     const current=reports[activeDay]?._snapshot_id;
     if(!selectedSnapshot||!history.some(s=>s.id===selectedSnapshot)) selectedSnapshot=current||history[history.length-1].id;
-    const select=el('select','control');select.setAttribute('aria-label','查看监控快照');
-    for(const s of history.slice().reverse()){const o=el('option','','第 '+(history.indexOf(s)+1)+' 次 · '+showDateTime(s.updated_at));o.value=s.id;select.append(o);}
+    const select=el('select','control');select.setAttribute('aria-label',t('查看监控快照'));
+    for(const s of history.slice().reverse()){const o=el('option','',t('第 ')+(history.indexOf(s)+1)+t(' 次 · ')+showDateTime(s.updated_at));o.value=s.id;select.append(o);}
     select.value=selectedSnapshot;select.addEventListener('change',()=>{selectedSnapshot=select.value;drawHistory();});body.append(select);
     const snapshot=history.find(s=>s.id===selectedSnapshot)||history[history.length-1];
     const prior=history.find(s=>s.id===snapshot.previous_id);
-    body.append(el('p','note',prior?'对照 '+showDateTime(prior.updated_at)+' 的前一份快照；“未再入选”仅表示精选范围变化，不代表下榜或热度下降。':'首次记录：尚无前一份快照，不生成涨跌或增长率。'));
-    if(!prior){body.append(el('p','meta','本次记录 '+snapshot.entries.length+' 个独立条目。'));return;}
+    body.append(el('p','note',prior?t('对照 ')+showDateTime(prior.updated_at)+t(' 的前一份快照；“未再入选”仅表示精选范围变化，不代表下榜或热度下降。'):t('首次记录：尚无前一份快照，不生成涨跌或增长率。')));
+    if(!prior){body.append(el('p','meta',t('本次记录 ')+snapshot.entries.length+t(' 个独立条目。')));return;}
     const counts={added:0,continued:0,not_selected:0};for(const c of snapshot.changes)if(c.state in counts)counts[c.state]++;
-    body.append(el('p','', '本期首次入选 '+counts.added+' · 持续关注 '+counts.continued+' · 未再入选 '+counts.not_selected));
+    body.append(el('p','', t('本期首次入选 ')+counts.added+t(' · 持续关注 ')+counts.continued+t(' · 未再入选 ')+counts.not_selected));
     const list=el('ul','history-list');
     for(const c of snapshot.changes) {
-      const row=el('li');row.append(link(c.url,c.title),el('span','meta',' · '+({added:'本期首次入选',continued:'持续关注',not_selected:'未再入选',baseline:'首次记录'}[c.state])));
+      const row=el('li');row.append(link(c.url,c.title),el('span','meta',' · '+({added:t('本期首次入选'),continued:t('持续关注'),not_selected:t('未再入选'),baseline:t('首次记录')}[c.state])));
       if(c.metrics.length)for(const m of c.metrics){const p=el('p');p.append(link(m.source_url,metricChange(m)),el('span','meta',' · '+showDateTime(m.from)+' → '+showDateTime(m.to)));row.append(p);}
-      else if(c.state==='continued')row.append(el('p','meta','无时间前进且口径一致的可比指标；不推算变化。'));
-      const button=el('button','control','查看历次记录');button.type='button';button.addEventListener('click',()=>{historyKey=c.key;drawHistory();});row.append(button);list.append(row);
+      else if(c.state==='continued')row.append(el('p','meta',t('无时间前进且口径一致的可比指标；不推算变化。')));
+      const button=el('button','control',t('查看历次记录'));button.type='button';button.addEventListener('click',()=>{historyKey=c.key;drawHistory();});row.append(button);list.append(row);
     }
     body.append(list);
   }
@@ -1243,16 +1285,18 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     const file=event.target.files[0];if(!file)return;
     const importingWorkspace=payload.workspace_id;
     try {
-      if(file.size>5_000_000)throw Error('备份文件过大，未导入。');
+      if(file.size>5_000_000)throw Error(t('备份文件过大，未导入。'));
       const text=await file.text();
-      if(payload.workspace_id!==importingWorkspace)throw Error('监控方向已切换，请在原方向重新导入。');
+      if(payload.workspace_id!==importingWorkspace)throw Error(t('监控方向已切换，请在原方向重新导入。'));
       const incoming=validUserState(JSON.parse(text));let count=0;
       for(const [key,value] of Object.entries(incoming.items))if(!userState.items[key]||Date.parse(value.updated_at)>Date.parse(userState.items[key].updated_at)){userState.items[key]=value;count++;}
-      persistState();refreshActionStates();updateSearch();stateNotice('已合并 '+count+' 条较新的标记。'+(storageAvailable?'':'浏览器未保存，请导出备份。'));
-    }catch(error){stateNotice('导入失败：'+error.message);}finally{event.target.value='';}
+      persistState();refreshActionStates();updateSearch();stateNotice(t('已合并 ')+count+t(' 条较新的标记。')+(storageAvailable?'':t('浏览器未保存，请导出备份。')));
+    }catch(error){stateNotice(t('导入失败：')+error.message);}finally{event.target.value='';}
   });
   setInterval(()=>{if(reports[activeDay])drawStatus(reports[activeDay]);},60000);
 
+  let monitorFeedbackKey='这里编辑当前方向。导出后交给 Codex 应用并生成日报。';
+  let themeFeedbackKey='导出后可以在别的电脑沿用。';
   let editingProfile = structuredClone(payload.profile);
   const lines = value => value.split('\n').map(s=>s.trim()).filter(Boolean);
   function fillMonitor(profile) {
@@ -1269,24 +1313,24 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   byId('monitor-export').addEventListener('click',()=>{
     try {
       const profile=structuredClone(editingProfile);
-      for(const key of ['preset','id','name','direction','region','language']) { profile[key]=byId('monitor-'+key).value.trim(); if(!profile[key]) throw Error('请填写名称、标识、方向、地区和语言。'); }
-      if(!/^[a-z][a-z0-9-]{0,39}$/.test(profile.id)) throw Error('方案标识请用小写英文、数字、连字符，以字母开头，最长40位。');
+      for(const key of ['preset','id','name','direction','region','language']) { profile[key]=byId('monitor-'+key).value.trim(); if(!profile[key]) throw Error(t('请填写名称、标识、方向、地区和语言。')); }
+      if(!/^[a-z][a-z0-9-]{0,39}$/.test(profile.id)) throw Error(t('方案标识请用小写英文、数字、连字符，以字母开头，最长40位。'));
       profile.keywords=lines(byId('monitor-keywords').value);profile.exclude_keywords=lines(byId('monitor-exclude').value);
       profile.freshness_hours=Number(byId('monitor-freshness').value);
-      if(!Number.isInteger(profile.freshness_hours)||profile.freshness_hours<1||profile.freshness_hours>8760) throw Error('新鲜度阈值需为1–8760小时。');
+      if(!Number.isInteger(profile.freshness_hours)||profile.freshness_hours<1||profile.freshness_hours>8760) throw Error(t('新鲜度阈值需为1–8760小时。'));
       profile.window_hours=Number(byId('monitor-hours').value);profile.max_items=Number(byId('monitor-limit').value);
-      if(!Number.isInteger(profile.window_hours)||profile.window_hours<1||profile.window_hours>8760||!Number.isInteger(profile.max_items)||profile.max_items<1||profile.max_items>100) throw Error('回看范围为1–8760小时，每栏数量为1–100整数。');
+      if(!Number.isInteger(profile.window_hours)||profile.window_hours<1||profile.window_hours>8760||!Number.isInteger(profile.max_items)||profile.max_items<1||profile.max_items>100) throw Error(t('回看范围为1–8760小时，每栏数量为1–100整数。'));
       const titles=lines(byId('monitor-sections').value);
-      if(titles.length<1||titles.length>6) throw Error('请设置1–6个栏目。');
+      if(titles.length<1||titles.length>6) throw Error(t('请设置1–6个栏目。'));
       profile.sections=titles.map((title,i)=>({id:profile.sections[i]?.id || 'section-'+(i+1),title}));
       profile.sources=lines(byId('monitor-sources').value).map(line=>{
-        const split=line.indexOf('|');if(split<1) throw Error('指定来源格式：名称 | https://网址');
+        const split=line.indexOf('|');if(split<1) throw Error(t('指定来源格式：名称 | https://网址'));
         const label=line.slice(0,split).trim(),url=line.slice(split+1).trim(),parsed=new URL(url);
-        if(!label||!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||/\s/.test(url)) throw Error('请提供有效的公开来源网址。'); return {label,url};
+        if(!label||!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password||/\s/.test(url)) throw Error(t('请提供有效的公开来源网址。')); return {label,url};
       });
       saveJson('监控配置.json',profile);
-      byId('monitor-feedback').textContent='配置已导出。将文件交给 Codex 应用并生成日报；当前归档保持原样，新方向使用独立目录。';
-    } catch(error) { byId('monitor-feedback').textContent=error.message; }
+      byId('monitor-feedback').textContent=t(monitorFeedbackKey='配置已导出。将文件交给 Codex 应用并生成日报；当前归档保持原样，新方向使用独立目录。');
+    } catch(error) { monitorFeedbackKey=i18n.source(error.message);byId('monitor-feedback').textContent=error.message; }
   });
 
   function saveJson(fileName, value) {
@@ -1315,7 +1359,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
       }
       body.append(list);
     }
-    const button = el('button', 'control', '导出这一天的数据');
+    const button = el('button', 'control', t('导出这一天的数据'));
     button.type = 'button';
     button.addEventListener('click', () => { const {_snapshot_id, _entries, ...original} = report; saveJson(report.date + '.json', original); });
     const controls = el('p', 'note');
@@ -1354,17 +1398,17 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     section.hidden = false;
     const intro = el('div');
     const headline = el('h2');
-    headline.append(el('span', '', report.schema_version === 2 ? report.profile.name : '从热点，'), el('span', '', report.schema_version === 2 ? '发现值得关注的变化。' : '到下一次创作。'));
-    intro.append(el('p', 'overview-kicker', 'DAILY RADAR / 每日热点观察'),
+    headline.append(el('span', '', report.schema_version === 2 ? report.profile.name : t('从热点，')), el('span', '', report.schema_version === 2 ? t('发现值得关注的变化。') : t('到下一次创作。')));
+    intro.append(el('p', 'overview-kicker', t('DAILY RADAR / 每日热点观察')),
       headline,
-      el('p', 'overview-description', report.schema_version === 2 ? report.profile.direction + ' · 回看 ' + report.profile.window_hours + ' 小时 · ' + report.profile.region : '听见正在流行的旋律，发现值得跟进的话题，留意可以复拍的灵感。'));
+      el('p', 'overview-description', report.schema_version === 2 ? report.profile.direction + t(' · 回看 ') + report.profile.window_hours + t(' 小时 · ') + report.profile.region : t('听见正在流行的旋律，发现值得跟进的话题，留意可以复拍的灵感。')));
     const stamp = el('div', 'overview-stamp');
-    stamp.append(el('strong', '', report.date), el('span', '', '已归档 ' + reports.length + ' 期 · 可在顶部切换'));
+    stamp.append(el('strong', '', report.date), el('span', '', t('已归档 ') + reports.length + t(' 期 · 可在顶部切换')));
     const row = el('div', 'overview-row');
     row.append(intro, stamp);
     const cards = el('div', 'overview-cards');
-    const labels = report.schema_version === 2 ? report.sections.map(s => s.title) : ['音乐精选', '热点话题', '可复拍视频'];
-    const hints = report.schema_version === 2 ? report.sections.map(() => '来源可查 · 核实状态可见') : ['多榜热门 · 飙升 · BGM', '热梗观察与音乐创作机会', '原帖核验 · 赞评藏转'];
+    const labels = report.schema_version === 2 ? report.sections.map(s => s.title) : [t('音乐精选'), t('热点话题'), t('可复拍视频')];
+    const hints = report.schema_version === 2 ? report.sections.map(() => t('来源可查 · 核实状态可见')) : [t('多榜热门 · 飙升 · BGM'), t('热梗观察与音乐创作机会'), t('原帖核验 · 赞评藏转')];
     ids.forEach((id, i) => {
       const button = el('button', 'overview-card');
       button.type = 'button';
@@ -1378,7 +1422,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     });
     section.replaceChildren(row, cards);
     if (report.brief) section.append(el("p", "edition-note", report.brief));
-    if (payload.preview) section.prepend(el('p', 'preview-banner', '界面预览 · 以下均为演示数据，仅用于查看布局与交互，不代表真实热榜。'));
+    if (payload.preview) section.prepend(el('p', 'preview-banner', t('界面预览 · 以下均为演示数据，仅用于查看布局与交互，不代表真实热榜。')));
   }
 
   function showDay(index) {
@@ -1390,7 +1434,7 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     newer.disabled = index === 0;
     setupPanels(report);
     const counts = report.schema_version === 2 ? report.sections.map(section => drawGeneral(section, report)) : [drawMusic(report), drawTopics(report), drawVideos(report)];
-    const units = report.schema_version === 2 ? ids.map(() => ' 条') : [' 首', ' 条', ' 条'];
+    const units = report.schema_version === 2 ? ids.map(() => t(' 条')) : [t(' 首'), t(' 条'), t(' 条')];
     counts.forEach((count, i) => { tabs[i].querySelector('small').textContent = count + units[i]; });
     drawSources(report);
     drawOverview(report, counts);
@@ -1455,9 +1499,9 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   function rememberTheme() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(selectedTheme));
-      byId('theme-feedback').textContent = '已保存到当前浏览器。导出可带走。';
+      byId('theme-feedback').textContent = t(themeFeedbackKey='已保存到当前浏览器。导出可带走。');
     } catch {
-      byId('theme-feedback').textContent = '外观已预览，可导出带走。';
+      byId('theme-feedback').textContent = t(themeFeedbackKey='外观已预览，可导出带走。');
     }
   }
 
@@ -1480,6 +1524,13 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
   });
   byId('theme-export').addEventListener('click', () => saveJson('工作台风格.json', selectedTheme));
 
+  function drawTopicStatus() {
+    byId('topic-status').textContent=reports.length ? t('已归档 ')+reports.length+t(' 期 · 最新 ')+reports[0].date+t(' · 搜索与收藏独立保存') : t('尚未生成日报 · 配置已就绪');
+  }
+  function drawEmptyWorkspace() {
+      const empty=byId('archive-empty');empty.hidden=false;
+      empty.textContent=(i18n.language==='en'?'“':'「')+payload.profile.name+t('」已配置：')+payload.profile.direction+t('。尚未采集日报，请让 Codex 按此方向生成第一份。');
+  }
   function activateWorkspace(target) {
     memoryStates.set(stateKey,userState);
     payload=target;
@@ -1487,21 +1538,20 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     activeDay=undefined;activePane=undefined;historyKey=null;selectedSnapshot=null;
     loadUserState();stateNotice();fillMonitor(payload.profile);
     byId('monitor-settings').open=false;
-    byId('monitor-feedback').textContent='这里编辑当前方向。导出后交给 Codex 应用并生成日报。';
+    byId('monitor-feedback').textContent=t(monitorFeedbackKey='这里编辑当前方向。导出后交给 Codex 应用并生成日报。');
     byId('search-query').value='';byId('search-filter').value='all';byId('search-scope').value='current';
     byId('marks-import').value='';byId('history-panel').open=false;
     dateChoice.replaceChildren();
     for(const report of reports) {const option=el('option','',report.date);option.value=report.date;dateChoice.append(option);}
     dateChoice.disabled=older.disabled=newer.disabled=!reports.length;
     byId('topic-choice').value=payload.profile.id;
-    byId('topic-status').textContent=reports.length ? '已归档 '+reports.length+' 期 · 最新 '+reports[0].date+' · 搜索与收藏独立保存' : '尚未生成日报 · 配置已就绪';
+    drawTopicStatus();
     for(const id of ['archive-empty','overview','navigation','data-status','sources','history-panel','daily-focus','search-results'])byId(id).hidden=true;
     for(const panel of document.querySelectorAll('.pane'))panel.hidden=true;
     refreshActionStates();
     if(reports.length)byId('navigation').hidden=false;
     else {
-      const empty=byId('archive-empty');empty.hidden=false;
-      empty.textContent='「'+payload.profile.name+'」已配置：'+payload.profile.direction+'。尚未采集日报，请让 Codex 按此方向生成第一份。';
+      drawEmptyWorkspace();
     }
   }
   if(bundle.workspaces) {
@@ -1514,10 +1564,39 @@ body { position: relative; background: var(--bg); line-height: 1.65; -webkit-fon
     byId('topic-add').addEventListener('click',()=>{
       fillMonitor(payload.presets.custom);
       byId('monitor-settings').open=true;
-      byId('monitor-feedback').textContent='填写新方向并导出配置，再交给 Codex 添加到此入口。可直接说“添加科技、财经或本地新闻方向”。导出前请设置不同的方案标识。';
+      byId('monitor-feedback').textContent=t(monitorFeedbackKey='填写新方向并导出配置，再交给 Codex 添加到此入口。可直接说“添加科技、财经或本地新闻方向”。导出前请设置不同的方案标识。');
       byId('monitor-settings').scrollIntoView({block:'start'});byId('monitor-name').focus();
     });
   }
+
+  function setInterfaceLanguage(language) {
+    const stored=i18n.setLanguage(language), scroll=[window.scrollX,window.scrollY];
+    const details=[...document.querySelectorAll('main details,#overview details')].map(node=>node.open);
+    const expanded=[...document.querySelectorAll('.group-toggle')].map(node=>node.getAttribute('aria-expanded')==='true');
+    const chart=document.querySelector('.chart-box');
+    const chartState=chart?{selected:chart.querySelector('select').value,query:chart.querySelector('input').value}:null;
+    const oldHistory=historyKey,oldSnapshot=selectedSnapshot;
+    applyStaticLanguage();
+    if(reports[activeDay]) {
+      const day=activeDay;activeDay=undefined;showDay(day);
+      historyKey=oldHistory;selectedSnapshot=oldSnapshot;drawHistory();
+      document.querySelectorAll('.group-toggle').forEach((node,i)=>{if(expanded[i])node.click();});
+      document.querySelectorAll('main details,#overview details').forEach((node,i)=>{node.open=Boolean(details[i]);});
+      if(chartState) {
+        const next=document.querySelector('.chart-box'),select=next.querySelector('select'),input=next.querySelector('input');
+        select.value=chartState.selected;input.value=chartState.query;input.dispatchEvent(new Event('input'));
+      }
+    } else drawEmptyWorkspace();
+    drawTopicStatus();stateNotice();
+    // Fields, search filters, favorites and profile drafts are not reset.
+    byId('monitor-feedback').textContent=t(monitorFeedbackKey);
+    byId('theme-feedback').textContent=t(themeFeedbackKey);
+    helpLanguage=i18n.language;if(byId('help-dialog').open)showHelpLanguage(helpLanguage);
+    byId('ui-language-notice').hidden=stored;
+    byId('ui-language-notice').textContent=stored?'':t('语言选择仅在本页生效；浏览器未能保存。');
+    window.scrollTo(...scroll);
+  }
+  byId('ui-language-toggle').addEventListener('click',()=>setInterfaceLanguage(i18n.language==='en'?'zh':'en'));
 
   dateChoice.addEventListener('change', () => dateChanged(dateChoice.selectedIndex));
   older.addEventListener('click', () => dateChanged(activeDay + 1));

@@ -8,7 +8,10 @@ Start with [getting started](docs/getting-started.en.md) and the [schema](refere
 
 ## Local checks
 
+UI dictionary tests require Node.js 20 or later for maintainers. Skill users only need Python.
+
 ```bash
+node --test tests/i18n.test.cjs
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/check_release.py
 python3 scripts/demo.py --output demo.html

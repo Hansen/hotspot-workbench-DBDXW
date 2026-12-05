@@ -8,7 +8,10 @@
 
 ## 本地检查
 
+维护者运行界面字典测试需要 Node.js 20 或以上；普通 Skill 用户只需要 Python。
+
 ```bash
+node --test tests/i18n.test.cjs
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/check_release.py
 python3 scripts/demo.py --output demo.html

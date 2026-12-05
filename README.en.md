@@ -29,7 +29,7 @@ Open `reports/热点监控工作台.html` when the report is ready. For an offli
 | Personal workflow | Per-topic search, favorites, processing states, and backup import/export |
 | Portable interface | An offline HTML file with mobile layout and bilingual local help |
 
-Dashboard controls are currently primarily Chinese. Documentation and built-in help switch between Chinese and English. Set the monitoring profile's `language` field to choose the report language. Help language does not translate source articles.
+Use **English / 中文** at the top to switch business controls and built-in help. The current browser remembers your choice. Switching preserves the active topic, date, search, favorites, and unsaved settings. Source articles and custom section names stay unchanged. The profile's `language` field controls report content. If browser storage is blocked, the preference lasts only for the current page.
 
 ## Requirements and scope
 

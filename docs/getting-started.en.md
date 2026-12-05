@@ -40,7 +40,7 @@ Then always open `reports/热点监控工作台.html`. The top “监控方向�
 
 ## 6. Find bilingual help
 
-Click “使用说明 / Help” at the top. Choose “简体中文” or “English” in the dialog. Closing it returns to the current report. Every Markdown document also links to its counterpart at the top.
+Click **English** at the top to switch the business interface and help; click **中文** to switch back. Reloading remembers your choice. Open **Help** for instructions; its language buttons also switch the interface. Source articles and your own values are unchanged. Every Markdown document links to its counterpart at the top.
 
 ## Optional: use across projects
 

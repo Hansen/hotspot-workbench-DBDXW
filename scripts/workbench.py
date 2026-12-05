@@ -437,6 +437,11 @@ def render_data(data, template_path):
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
     )
+    if "__WORKBENCH_I18N__" in template:
+        if template.count("__WORKBENCH_I18N__") != 1:
+            raise ValueError("Template requires exactly one UI language entry")
+        translations = (TEMPLATE.parent / "i18n.js").read_text(encoding="utf-8")
+        template = template.replace("__WORKBENCH_I18N__", translations)
     return template.replace(TEMPLATE_MARKER, safe_payload)
 
 
