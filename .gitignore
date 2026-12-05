@@ -1,0 +1,24 @@
+# 作者：张怀森｜大冰的小屋
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+dist/
+demo.html
+reports/
+workspaces/
+日报归档/
+监控快照/
+取数记录/
+缓存/
+原版备份/
+工作台标识.json
+监控配置.json
+监控入口.json
+工作台风格.json
+工作台标记*.json
+热点监控工作台.html
+.music-hotspot-workbench.lock

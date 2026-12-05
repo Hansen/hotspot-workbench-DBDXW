@@ -1,0 +1,32 @@
+# 作者：张怀森｜大冰的小屋
+name: 问题反馈 / Bug report
+description: 提供去敏后的复现步骤 / Provide sanitized reproduction steps
+body:
+  - type: markdown
+    attributes:
+      value: |
+        作者 / Author：张怀森｜大冰的小屋
+        请勿上传密钥、Cookie、个人日报或收藏。Do not include secrets, cookies, private reports, or marks.
+  - type: input
+    id: environment
+    attributes:
+      label: 环境 / Environment
+      description: 系统、Python 与项目版本 / OS, Python and project version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期与实际结果 / Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 去敏报错或截图说明 / Sanitized errors or screenshot notes

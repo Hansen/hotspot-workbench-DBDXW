@@ -1,0 +1,5 @@
+# 作者：张怀森｜大冰的小屋
+interface:
+  display_name: "热点监控工作台"
+  short_description: "自定义监控音乐、新闻或行业热点，核查来源并生成按日期归档的日报"
+  default_prompt: "使用 $music-hotspot-workbench 按我的监控配置生成今天的热点日报；首次使用先确定关注方向。"

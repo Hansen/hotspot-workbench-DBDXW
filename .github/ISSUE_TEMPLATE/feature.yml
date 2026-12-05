@@ -1,0 +1,19 @@
+# 作者：张怀森｜大冰的小屋
+name: 功能建议 / Feature request
+description: 描述希望改善的使用场景 / Describe the use case
+body:
+  - type: markdown
+    attributes:
+      value: '作者 / Author：张怀森｜大冰的小屋'
+  - type: textarea
+    id: need
+    attributes:
+      label: 使用场景与问题 / Use case and problem
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 希望看到的结果 / Desired outcome
+    validations:
+      required: true
